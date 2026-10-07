@@ -1,0 +1,72 @@
+### Maven ###
+target/
+!**/src/main/**/target/
+!**/src/test/**/target/
+.mvn/wrapper/maven-wrapper.jar
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+HELP.md
+
+### Gradle / build genérico ###
+.gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+out/
+
+### Java ###
+*.class
+*.log
+hs_err_pid*
+replay_pid*
+
+### Variáveis de ambiente / segredos ###
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse / STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code (mantém configs compartilhadas na raiz) ###
+**/.vscode/*
+!/.vscode/settings.json
+!/.vscode/extensions.json
+
+### Node / Mobile (complementa mobile/.gitignore) ###
+node_modules/
+
+### Sistema operacional ###
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+### Logs dos serviços (scripts/servicos.sh) ###
+logs/
