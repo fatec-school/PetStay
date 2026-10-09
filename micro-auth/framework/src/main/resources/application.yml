@@ -1,0 +1,23 @@
+server:
+  port: ${PORT:8091}
+
+spring:
+  application:
+    name: micro-auth
+  mongodb:
+    uri: mongodb://${MONGO_HOST:localhost}:${MONGO_PORT:27017}/petstay_auth?directConnection=true
+  data:
+    mongodb:
+      auto-index-creation: true
+  web:
+    locale: pt_BR
+    locale-resolver: fixed
+
+petstay:
+  jwt:
+    secret: ${JWT_SECRET:troque-este-segredo-de-desenvolvimento-petstay-2026}
+    expiration-hours: ${JWT_EXPIRATION_HOURS:8}
+  admin:
+    name: ${ADMIN_NAME:Administrador}
+    email: ${ADMIN_EMAIL:admin@petstay.com}
+    password: ${ADMIN_PASSWORD:petstay123}
