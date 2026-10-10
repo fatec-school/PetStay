@@ -1,0 +1,18 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: micro-gateway
+
+petstay:
+  jwt:
+    secret: ${JWT_SECRET:troque-este-segredo-de-desenvolvimento-petstay-2026}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:*}
+  services:
+    auth: ${AUTH_URL:http://localhost:8091}
+    pet: ${PET_URL:http://localhost:8092}
+    booking: ${BOOKING_URL:http://localhost:8093}
+    payment: ${PAYMENT_URL:http://localhost:8094}
+    notification: ${NOTIFICATION_URL:http://localhost:8095}
