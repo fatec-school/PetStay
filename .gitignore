@@ -55,9 +55,7 @@ application-local.yml
 /.nb-gradle/
 
 ### VS Code (mantém configs compartilhadas na raiz) ###
-**/.vscode/*
-!/.vscode/settings.json
-!/.vscode/extensions.json
+**/.vscode
 
 ### Node / Mobile (complementa mobile/.gitignore) ###
 node_modules/
