@@ -95,19 +95,28 @@ O banco começa vazio, só com um administrador (`admin@petstay.com`, senha `pet
 
 App em React Native com Expo (SDK 57) e Expo Router, seguindo o design de `PetStay.dc.html`: tema claro/escuro com paleta quente, fontes Fredoka, Nunito e JetBrains Mono. A partir de 900px de largura o app usa o layout de computador do design (site em colunas e painel com menu lateral); abaixo disso, o layout de celular.
 
-Por enquanto os dados são simulados em `mobile/src/store/AppStore.tsx`, que também imita o fluxo assíncrono da reserva. Cada ação desse arquivo corresponde a uma chamada futura ao Gateway.
+O app conversa só com o Gateway (`http://<host>:8080`), que valida o JWT e repassa para os microsserviços. As
+chamadas ficam em `mobile/src/api/` (uma função por rota) e o estado compartilhado (sessão, catálogo, vagas e o
+acompanhamento da reserva) em `mobile/src/store/AppStore.tsx`.
 
 ```bash
+docker compose up -d && scripts/services.sh up   # backend (veja acima)
 cd mobile
 npm install
 npx expo start   # abra no Expo Go (Android/iOS) ou pressione "w" para a versão web
 ```
 
-Contas de demonstração (qualquer senha): `marina@email.com` (cliente), `equipe@petstay.com` (funcionário) e `admin@petstay.com` (admin).
+O endereço do Gateway é descoberto sozinho: no navegador usa o host da página e no Expo Go o IP da máquina que roda
+o Expo. Para fixar outro, use `EXPO_PUBLIC_API_URL=http://192.168.0.10:8080 npx expo start`.
+
+Primeiro uso: entre com o admin padrão (`admin@petstay.com` / `petstay123`), cadastre os serviços (hospedagem,
+creche e adicionais) em "Visão geral" e a equipe em "Usuários". Os clientes criam a conta em "Criar conta", cadastram
+os pets na própria área e reservam pelo calendário da home. A chave "simular pagamento recusado" envia
+`simulateRejection` para o Payment Service recusar a cobrança.
 
 | Role | Telas |
 | --- | --- |
-| Público (sem login) | Home: apresentação, serviços, calendário de vagas com reserva e "como funciona" |
-| CLIENT | Início (pets e reservas); "Nova reserva" leva ao calendário de vagas da home |
-| EMPLOYEE | Agenda do dia (check-in/check-out e adicionais) |
-| ADMIN | Visão geral (capacidade, KPIs, ocupação, preços) e Usuários |
+| Público (sem login) | Home: apresentação, serviços, calendário de vagas por mês e "como funciona"; login e cadastro |
+| CLIENT | Reserva pelo calendário (pet, estadia, diárias, adicionais) com acompanhamento do pagamento; Início com pets (cadastrar, editar, remover), reservas (cancelar) e avisos |
+| EMPLOYEE | Agenda do dia por data (check-in/check-out, adicionais concluídos e observações) |
+| ADMIN | Visão geral (capacidade, KPIs, ocupação dos próximos 15 dias, serviços e preços) e Usuários (cadastrar e editar) |
