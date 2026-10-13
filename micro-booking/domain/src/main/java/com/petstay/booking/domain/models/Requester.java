@@ -16,6 +16,6 @@ public record Requester(
     }
 
     public boolean isStaff() {
-        return role != Role.EMPLOYEE || role == Role.ADMIN;
+        return role == Role.EMPLOYEE || role == Role.ADMIN;
     }
 }
