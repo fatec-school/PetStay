@@ -36,7 +36,7 @@ export default function Home() {
   const pending = useRef<Section | undefined>(secao);
 
   const goTo = (s: Section) => scroll.current?.scrollTo({ y: Math.max(0, (offsets.current[s] ?? 0) - 8), animated: true });
-  const track = (s: Section) => (e: LayoutChangeEvent) => {
+  const track = (s: Section, e: LayoutChangeEvent) => {
     offsets.current[s] = e.nativeEvent.layout.y;
     // Chegou aqui por "Nova reserva" (/?secao=vagas): rola até a seção assim que ela é medida.
     if (pending.current === s) {
@@ -88,12 +88,12 @@ export default function Home() {
       <ScrollView ref={scroll}>
         <Hero box={box} onVagas={() => goTo('vagas')} onFluxo={() => goTo('fluxo')} />
 
-        <View onLayout={track('servicos')} style={[box, { paddingVertical: sectionPad, gap: 16 }]}>
+        <View onLayout={(e) => track('servicos', e)} style={[box, { paddingVertical: sectionPad, gap: 16 }]}>
           <SectionTitle title="Serviços" sub="Hospedagem ou diária de creche, com adicionais contratados na mesma reserva." />
           <ServiceCards />
         </View>
 
-        <View onLayout={track('vagas')} style={{ backgroundColor: c.surface2 }}>
+        <View onLayout={(e) => track('vagas', e)} style={{ backgroundColor: c.surface2 }}>
           <View style={[box, { paddingVertical: sectionPad, gap: 16 }]}>
             <SectionTitle
               title="Vagas de dezembro"
@@ -112,7 +112,7 @@ export default function Home() {
           </View>
         </View>
 
-        <View onLayout={track('fluxo')} style={[box, { paddingVertical: sectionPad, gap: wide ? 24 : 16 }]}>
+        <View onLayout={(e) => track('fluxo', e)} style={[box, { paddingVertical: sectionPad, gap: wide ? 24 : 16 }]}>
           <SectionTitle
             title="Como funciona"
             sub="Reserve em poucos minutos pelo app ou pelo site. A gente avisa você em cada etapa."
