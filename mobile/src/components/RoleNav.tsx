@@ -79,7 +79,7 @@ function Sidebar(props: BottomTabBarProps) {
             </Txt>
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt weight="extrabold" size={15}>
+            <Txt weight="extrabold" size={15} numberOfLines={1}>
               {user.name}
             </Txt>
             <Txt size={13} color="muted" numberOfLines={1}>
