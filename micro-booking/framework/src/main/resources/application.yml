@@ -1,0 +1,31 @@
+server:
+  port: ${PORT:8093}
+
+spring:
+  application:
+    name: micro-booking
+  mongodb:
+    uri: mongodb://${MONGO_HOST:localhost}:${MONGO_PORT:27017}/petstay_booking?directConnection=true
+  data:
+    mongodb:
+      auto-index-creation: true
+  web:
+    locale: pt_BR
+    locale-resolver: fixed
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:petstay}
+    password: ${RABBITMQ_PASS:petstay}
+    listener:
+      simple:
+        # Mensagem que falhou 3 vezes é descartada em vez de voltar para a fila para sempre.
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+
+petstay:
+  default-capacity: ${DEFAULT_CAPACITY:40}
+  services:
+    pet: ${PET_URL:http://localhost:8092}
