@@ -1,25 +1,36 @@
 import { View } from 'react-native';
 
-import { HOW_STEPS, SERVICES } from '../data/mock';
+import { HOW_STEPS } from '../data/content';
+import { useStore } from '../store/AppStore';
 import { useLayout } from '../theme/layout';
 import { useTheme } from '../theme/ThemeProvider';
-import { Card, Pill, Title, Txt } from './ui';
+import { money } from '../utils/format';
+import { CATEGORY } from './status';
+import { Card, Empty, Notice, Pill, Title, Txt } from './ui';
 
 // Grades da home: cada card cresce a partir de uma largura mínima, como o auto-fit do design.
 const grid = { flexDirection: 'row', flexWrap: 'wrap', gap: 16 } as const;
 
+// Catálogo ativo do Booking Service (GET /services): estadias primeiro, depois os adicionais.
 export function ServiceCards() {
+  const { services, servicesError } = useStore();
+  if (servicesError) return <Notice text={servicesError} />;
+  if (services.length === 0) return <Empty text="Nenhum serviço cadastrado ainda. O administrador cadastra os serviços e preços." />;
+
+  const order = { BOARDING: 0, DAYCARE: 1, ADDON: 2 };
+  const sorted = [...services].sort((a, b) => order[a.category] - order[b.category] || a.name.localeCompare(b.name));
   return (
     <View style={grid}>
-      {SERVICES.map((s) => (
-        <Card key={s.name} bordered style={{ flexGrow: 1, flexBasis: 210, minHeight: 170, borderRadius: 28, padding: 24, gap: 10 }}>
-          <Pill label={s.kind} upper />
+      {sorted.map((s) => (
+        <Card key={s.id} bordered style={{ flexGrow: 1, flexBasis: 210, minHeight: 170, borderRadius: 28, padding: 24, gap: 10 }}>
+          <Pill label={CATEGORY[s.category].kind} upper />
           <Title size={24}>{s.name}</Title>
           <Txt size={15} color="muted" style={{ lineHeight: 22, flex: 1 }}>
-            {s.desc}
+            {s.description}
           </Txt>
           <Txt weight="extrabold" size={18}>
-            {s.price}
+            {money(s.price)}
+            {CATEGORY[s.category].unit}
           </Txt>
         </Card>
       ))}

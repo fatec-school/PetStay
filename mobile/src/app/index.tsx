@@ -15,6 +15,7 @@ import { useStore } from '../store/AppStore';
 import { radius } from '../theme/colors';
 import { clamp, useLayout } from '../theme/layout';
 import { useTheme } from '../theme/ThemeProvider';
+import { MONTHS, shortDate, todayIso } from '../utils/format';
 
 type Section = 'servicos' | 'vagas' | 'fluxo';
 
@@ -28,7 +29,8 @@ const NAV: [Section, string][] = [
 export default function Home() {
   const { c } = useTheme();
   const { width, wide, gutter } = useLayout();
-  const { cap } = useStore();
+  const { month, availability } = useStore();
+  const cap = availability[todayIso()]?.capacity;
   const { secao } = useLocalSearchParams<{ secao?: Section }>();
 
   const scroll = useRef<ScrollView>(null);
@@ -96,8 +98,8 @@ export default function Home() {
         <View onLayout={(e) => track('vagas', e)} style={{ backgroundColor: c.surface2 }}>
           <View style={[box, { paddingVertical: sectionPad, gap: 16 }]}>
             <SectionTitle
-              title="Vagas de dezembro"
-              sub={`Capacidade de ${cap} pets por dia. Feriados esgotam rápido: a vaga fica garantida assim que a reserva é criada.`}
+              title={`Vagas de ${MONTHS[month.month]}`}
+              sub={`${cap ? `Capacidade de ${cap} pets por dia. ` : ''}Feriados esgotam rápido: a vaga fica garantida assim que a reserva é criada.`}
               maxWidth={640}
             />
             <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 24 : 16, alignItems: wide ? 'flex-start' : 'stretch' }}>
@@ -181,8 +183,8 @@ function AccountButton() {
 function Hero({ box, onVagas, onFluxo }: { box: StyleProp<ViewStyle>; onVagas: () => void; onFluxo: () => void }) {
   const { c } = useTheme();
   const { width, wide } = useLayout();
-  const { cap, day, booked, remaining } = useStore();
-  const bk = booked(day);
+  const { day, availability } = useStore();
+  const info = availability[day];
   const h1 = wide ? clamp(40, width * 0.06, 68) : 44;
 
   return (
@@ -233,14 +235,14 @@ function Hero({ box, onVagas, onFluxo }: { box: StyleProp<ViewStyle>; onVagas: (
         >
           <Row style={{ gap: 16 }}>
             <Txt weight="bold" size={14} color="muted">
-              Vagas em {day}/12
+              Vagas em {shortDate(day)}
             </Txt>
             <Txt weight="bold" size={14} color="muted">
-              {bk}/{cap}
+              {info ? `${info.booked}/${info.capacity}` : '–'}
             </Txt>
           </Row>
-          <Title size={26}>{vagas(remaining(day))}</Title>
-          <Progress pct={bk / cap} />
+          <Title size={26}>{info ? vagas(info.remaining) : 'Carregando…'}</Title>
+          <Progress pct={info?.capacity ? info.booked / info.capacity : 0} />
         </View>
       </View>
     </View>

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useStore } from '../store/AppStore';
 import { useLayout } from '../theme/layout';
 import { useTheme } from '../theme/ThemeProvider';
+import { money, period, shortDate } from '../utils/format';
 import { STATUS } from './status';
 import { Card, Logo, Pill, Row, Title, Txt } from './ui';
 
@@ -36,44 +37,43 @@ function Step({ state, label, sub }: { state: StepState; label: string; sub: str
 }
 
 // Acompanhamento do fluxo assíncrono: Booking -> RabbitMQ -> Payment -> Booking -> Notification.
+// Os estados vêm do backend: a store consulta a reserva até sair de PENDING e depois espera a notificação.
 export function BookingTracker() {
   const { c } = useTheme();
   const { wide } = useLayout();
-  const { sim } = useStore();
-  if (sim.status === 'idle') return null;
+  const { tracked } = useStore();
+  if (!tracked) return null;
 
-  const { stage } = sim;
-  const rejected = sim.status === 'CANCELLED';
-  const status = STATUS[sim.status];
+  const { booking, notified } = tracked;
+  const pending = booking.status === 'PENDING';
+  const rejected = booking.status === 'CANCELLED';
+  const status = STATUS[booking.status];
 
-  const steps: { state: StepState; label: string; sub: string }[] =
-    sim.status === 'FULL'
-      ? [{ state: 'fail', label: 'Data esgotada', sub: 'Todas as vagas foram preenchidas' }]
-      : [
-          { state: 'done', label: 'Vaga garantida', sub: 'Sua vaga fica separada' },
-          stage < 4
-            ? { state: 'now', label: 'Pagamento', sub: 'Processando…' }
-            : rejected
-              ? { state: 'fail', label: 'Pagamento recusado', sub: 'Tente outro cartão' }
-              : { state: 'done', label: 'Pagamento aprovado', sub: 'R$ 120,00' },
-          stage < 4
-            ? { state: 'todo', label: 'Confirmação', sub: 'Em instantes' }
-            : rejected
-              ? { state: 'fail', label: 'Reserva cancelada', sub: 'A vaga foi liberada' }
-              : { state: 'done', label: 'Reserva confirmada', sub: 'Hospedagem de Thor' },
-          stage < 5
-            ? { state: 'todo', label: 'Aviso no celular', sub: 'Você recebe uma notificação' }
-            : { state: 'done', label: 'Aviso enviado', sub: 'Confira seu celular' },
-        ];
+  const steps: { state: StepState; label: string; sub: string }[] = [
+    { state: 'done', label: 'Vaga garantida', sub: 'Sua vaga fica separada' },
+    pending
+      ? { state: 'now', label: 'Pagamento', sub: 'Processando…' }
+      : rejected
+        ? { state: 'fail', label: 'Pagamento recusado', sub: 'Tente outro cartão' }
+        : { state: 'done', label: 'Pagamento aprovado', sub: money(booking.totalPrice) },
+    pending
+      ? { state: 'todo', label: 'Confirmação', sub: 'Em instantes' }
+      : rejected
+        ? { state: 'fail', label: 'Reserva cancelada', sub: 'A vaga foi liberada' }
+        : { state: 'done', label: 'Reserva confirmada', sub: `${booking.stayName} de ${booking.petName}` },
+    notified
+      ? { state: 'done', label: 'Aviso enviado', sub: 'Confira em Avisos, na sua área' }
+      : { state: pending ? 'todo' : 'now', label: 'Aviso no celular', sub: 'Você recebe uma notificação' },
+  ];
 
   return (
     <Card bordered style={{ gap: 22, padding: wide ? 32 : 20 }}>
       <Row>
         <View style={{ gap: 4 }}>
           <Txt weight="extrabold" size={14} color="muted">
-            Sua reserva
+            Sua reserva · {booking.petName}
           </Txt>
-          <Title size={26}>{sim.day} de dezembro</Title>
+          <Title size={26}>{period(booking.startDate, booking.endDate)}</Title>
         </View>
         <Pill label={status.label} tone={status.tone} size={14} style={{ alignSelf: 'center' }} />
       </Row>
@@ -84,7 +84,7 @@ export function BookingTracker() {
           </View>
         ))}
       </View>
-      {stage === 5 ? (
+      {notified ? (
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: c.bg, borderRadius: 20, padding: 14 }}>
           <Logo size={36} showName={false} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -94,7 +94,7 @@ export function BookingTracker() {
             <Txt size={15} color="muted">
               {rejected
                 ? 'Pagamento recusado. Tente outro cartão para garantir a vaga.'
-                : `Reserva confirmada! Esperamos o Thor no dia ${sim.day}/12.`}
+                : `Reserva confirmada! Esperamos ${booking.petName} em ${shortDate(booking.startDate)}.`}
             </Txt>
           </View>
         </View>
