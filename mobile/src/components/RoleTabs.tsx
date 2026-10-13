@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 
-import type { Role } from '../data/mock';
+import type { Role } from '../store/AppStore';
 import { useLayout } from '../theme/layout';
 import { RoleGate } from './RoleGate';
 import { RoleNav } from './RoleNav';

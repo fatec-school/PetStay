@@ -1,135 +1,291 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
-import { AGENDA, BOOKED, USERS, type AgendaItem, type BookingStatus, type User } from '../data/mock';
+import {
+  api,
+  errorMessage,
+  setToken,
+  setUnauthorizedHandler,
+  type ApiRole,
+  type Booking,
+  type BookingRequest,
+  type CatalogItem,
+  type DayAvailability,
+  type SessionResponse,
+  type UserResponse,
+} from '../api';
+import { currentMonth, monthRange, todayIso, toIso, type Month } from '../utils/format';
 
-// Estado local que simula o backend. Cada ação aqui corresponde a uma chamada futura ao Gateway:
-// login -> Auth Service, reserve -> Booking Service (+ eventos RabbitMQ), agenda -> Booking Service, etc.
+// Estado compartilhado do app: sessão (Auth Service), catálogo e vagas (Booking Service) e o
+// acompanhamento da reserva recém-criada pelo fluxo assíncrono Booking -> Payment -> Booking -> Notification.
 
-export type SimStatus = 'idle' | 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'FULL';
+export type Role = 'client' | 'employee' | 'admin';
 
-export type Sim = { status: SimStatus; stage: number; day: number | null };
+export type User = { id: string; name: string; email: string; role: Role };
 
-export type MyBooking = { id: number; day: number; status: BookingStatus };
+export const toRole = (r: ApiRole) => r.toLowerCase() as Role;
 
-type LoginResult = { ok: true; user: User } | { ok: false; error: string };
+const toUser = (u: UserResponse): User => ({ id: u.id, name: u.name, email: u.email, role: toRole(u.role) });
+
+type AuthResult = { ok: true; user: User } | { ok: false; error: string };
+
+export type Tracked = { booking: Booking; notified: boolean };
+
+type NewBooking = Omit<BookingRequest, 'simulateRejection'>;
 
 type Store = {
+  ready: boolean;
   user: User | null;
-  login: (email: string, password: string) => LoginResult;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  register: (name: string, email: string, password: string) => Promise<AuthResult>;
   logout: () => void;
 
-  cap: number;
-  setCap: (fn: (cap: number) => number) => void;
-  booked: (day: number) => number;
-  remaining: (day: number) => number;
+  services: CatalogItem[];
+  servicesError: string;
+  reloadServices: () => Promise<void>;
 
-  day: number;
-  setDay: (day: number) => void;
-  sim: Sim;
-  mine: MyBooking[];
+  month: Month;
+  setMonth: (m: Month) => void;
+  availability: Record<string, DayAvailability>;
+  availabilityError: string;
+  reloadAvailability: () => Promise<void>;
+  day: string;
+  setDay: (iso: string) => void;
+
   simulateRejection: boolean;
   setSimulateRejection: (v: boolean) => void;
-  reserve: () => void;
-
-  agenda: AgendaItem[];
-  advanceAgenda: (index: number) => void;
-  doneSvcs: Record<string, boolean>;
-  toggleSvc: (key: string) => void;
+  tracked: Tracked | null;
+  reserve: (req: NewBooking) => Promise<{ ok: true } | { ok: false; error: string }>;
 };
 
 const StoreContext = createContext<Store | null>(null);
 
+const SESSION_KEY = 'petstay.session';
+const POLL_MS = 1500;
+
+// No navegador a sessão sobrevive ao recarregar a página; no celular ela fica só em memória.
+const storage = {
+  read(): SessionResponse | null {
+    if (Platform.OS !== 'web') return null;
+    try {
+      const raw = globalThis.localStorage?.getItem(SESSION_KEY);
+      return raw ? (JSON.parse(raw) as SessionResponse) : null;
+    } catch {
+      return null;
+    }
+  },
+  write(session: SessionResponse | null) {
+    if (Platform.OS !== 'web') return;
+    try {
+      if (session) globalThis.localStorage?.setItem(SESSION_KEY, JSON.stringify(session));
+      else globalThis.localStorage?.removeItem(SESSION_KEY);
+    } catch {
+      // Armazenamento indisponível (aba anônima, etc.): segue só com a sessão em memória.
+    }
+  },
+};
+
 export function AppStoreProvider({ children }: { children: ReactNode }) {
+  const [saved] = useState(storage.read);
+  const [ready, setReady] = useState(!saved);
   const [user, setUser] = useState<User | null>(null);
-  const [cap, setCapState] = useState(40);
-  const [taken, setTaken] = useState<Record<number, number>>({});
-  const [day, setDay] = useState(23);
-  const [sim, setSim] = useState<Sim>({ status: 'idle', stage: 0, day: null });
-  const [mine, setMine] = useState<MyBooking[]>([]);
+
+  const [services, setServices] = useState<CatalogItem[]>([]);
+  const [servicesError, setServicesError] = useState('');
+
+  const [month, setMonthState] = useState<Month>(currentMonth);
+  const [availability, setAvailability] = useState<Record<string, DayAvailability>>({});
+  const [availabilityError, setAvailabilityError] = useState('');
+  const [day, setDay] = useState(todayIso);
+
   const [simulateRejection, setSimulateRejection] = useState(false);
-  const [agenda, setAgenda] = useState<AgendaItem[]>(AGENDA);
-  const [doneSvcs, setDoneSvcs] = useState<Record<string, boolean>>({ '1-Banho': true });
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [tracked, setTracked] = useState<Tracked | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  const booked = useCallback((d: number) => Math.min(cap, BOOKED[d - 1] + (taken[d] ?? 0)), [cap, taken]);
-  const remaining = useCallback((d: number) => Math.max(0, cap - BOOKED[d - 1] - (taken[d] ?? 0)), [cap, taken]);
-
-  const login = useCallback((email: string, password: string): LoginResult => {
-    const e = email.trim().toLowerCase();
-    if (!e || !password) return { ok: false, error: 'Informe e-mail e senha.' };
-    const u = USERS.find((x) => x.email === e);
-    if (!u) return { ok: false, error: 'E-mail ou senha incorretos.' };
-    setUser(u);
-    return { ok: true, user: u };
+  const logout = useCallback(() => {
+    setToken(null);
+    storage.write(null);
+    setUser(null);
+    setTracked(null);
   }, []);
 
-  const logout = useCallback(() => setUser(null), []);
+  const startSession = useCallback((session: SessionResponse) => {
+    setToken(session.token);
+    storage.write(session);
+    const u = toUser(session.user);
+    setUser(u);
+    return u;
+  }, []);
 
-  const setCap = useCallback((fn: (c: number) => number) => setCapState((c) => Math.min(80, Math.max(20, fn(c)))), []);
-
-  const reserve = useCallback(() => {
-    if (sim.status === 'PENDING') return;
-    const d = day;
-    if (remaining(d) <= 0) {
-      setSim({ status: 'FULL', stage: 1, day: d });
-      return;
+  // Restaura a sessão salva e confirma no Auth Service que o token ainda vale.
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    if (saved) {
+      setToken(saved.token);
+      api.auth
+        .me()
+        .then((me) => startSession({ token: saved.token, user: me }))
+        .catch(logout)
+        .finally(() => setReady(true));
     }
-    const id = Date.now();
-    const reject = simulateRejection;
-    const updMine = (status: BookingStatus) => setMine((m) => m.map((x) => (x.id === id ? { ...x, status } : x)));
+    return () => setUnauthorizedHandler(null);
+  }, [saved, logout, startSession]);
 
-    // 1. Booking Service: vaga garantida na transação, resposta imediata ao app (PENDING).
-    setTaken((t) => ({ ...t, [d]: (t[d] ?? 0) + 1 }));
-    setMine((m) => [{ id, day: d, status: 'PENDING' }, ...m]);
-    setSim({ status: 'PENDING', stage: 1, day: d });
+  const authenticate = useCallback(
+    async (call: () => Promise<SessionResponse>): Promise<AuthResult> => {
+      try {
+        return { ok: true, user: startSession(await call()) };
+      } catch (e) {
+        return { ok: false, error: errorMessage(e) };
+      }
+    },
+    [startSession],
+  );
 
-    timers.current.forEach(clearTimeout);
-    timers.current = [
-      // 2. Payment Service consome BookingCreatedEvent.
-      setTimeout(() => setSim((s) => ({ ...s, stage: 3 })), 1500),
-      // 3. Booking Service consome PaymentApproved/RejectedEvent (compensação libera a vaga).
-      setTimeout(() => {
-        if (reject) setTaken((t) => ({ ...t, [d]: (t[d] ?? 1) - 1 }));
-        updMine(reject ? 'CANCELLED' : 'CONFIRMED');
-        setSim((s) => ({ ...s, stage: 4, status: reject ? 'CANCELLED' : 'CONFIRMED' }));
-      }, 3000),
-      // 4. Notification Service avisa o cliente.
-      setTimeout(() => setSim((s) => ({ ...s, stage: 5 })), 4000),
-    ];
-  }, [day, remaining, sim.status, simulateRejection]);
+  const login = useCallback(
+    (email: string, password: string) => {
+      if (!email.trim() || !password) return Promise.resolve<AuthResult>({ ok: false, error: 'Informe e-mail e senha.' });
+      return authenticate(() => api.auth.login(email.trim().toLowerCase(), password));
+    },
+    [authenticate],
+  );
 
-  const advanceAgenda = useCallback(
-    (i: number) =>
-      setAgenda((a) => a.map((x, j) => (j === i ? { ...x, st: Math.min(2, x.st + 1) as AgendaItem['st'] } : x))),
+  const register = useCallback(
+    (name: string, email: string, password: string) =>
+      authenticate(() => api.auth.register(name.trim(), email.trim().toLowerCase(), password)),
+    [authenticate],
+  );
+
+  const reloadServices = useCallback(
+    () =>
+      api.services.list().then(
+        (list) => {
+          setServices(list);
+          setServicesError('');
+        },
+        (e) => setServicesError(errorMessage(e)),
+      ),
     [],
   );
 
-  const toggleSvc = useCallback((key: string) => setDoneSvcs((d) => ({ ...d, [key]: !d[key] })), []);
+  const reloadAvailability = useCallback(() => {
+    const { start, end } = monthRange(month);
+    return api.availability(start, end).then(
+      (days) => {
+        setAvailability((prev) => ({ ...prev, ...Object.fromEntries(days.map((d) => [d.date, d])) }));
+        setAvailabilityError('');
+      },
+      (e) => setAvailabilityError(errorMessage(e)),
+    );
+  }, [month]);
+
+  useEffect(() => {
+    reloadServices();
+  }, [reloadServices]);
+
+  useEffect(() => {
+    reloadAvailability();
+  }, [reloadAvailability]);
+
+  // Ao trocar de mês, seleciona o primeiro dia que ainda pode ser reservado.
+  const setMonth = useCallback((m: Month) => {
+    setMonthState(m);
+    const first = toIso(new Date(m.year, m.month, 1));
+    const today = todayIso();
+    setDay(first < today ? today : first);
+  }, []);
+
+  const reserve = useCallback(
+    async (req: NewBooking) => {
+      try {
+        const booking = await api.bookings.create({ ...req, simulateRejection });
+        setTracked({ booking, notified: false });
+        reloadAvailability();
+        return { ok: true as const };
+      } catch (e) {
+        reloadAvailability();
+        return { ok: false as const, error: errorMessage(e) };
+      }
+    },
+    [simulateRejection, reloadAvailability],
+  );
+
+  // Enquanto a reserva estiver PENDING, consulta o Booking Service; depois espera o aviso do Notification Service.
+  const trackedId = tracked?.booking.id;
+  const trackedStatus = tracked?.booking.status;
+  const trackedNotified = tracked?.notified;
+  useEffect(() => {
+    if (!trackedId || trackedNotified) return;
+    let attempts = 0;
+    const tick = async () => {
+      attempts += 1;
+      try {
+        if (trackedStatus === 'PENDING') {
+          const booking = await api.bookings.find(trackedId);
+          if (booking.status !== 'PENDING') {
+            setTracked((t) => (t && t.booking.id === trackedId ? { ...t, booking } : t));
+            reloadAvailability();
+            return;
+          }
+        } else {
+          const notes = await api.notifications.list();
+          if (notes.some((n) => n.bookingId === trackedId)) {
+            setTracked((t) => (t && t.booking.id === trackedId ? { ...t, notified: true } : t));
+            return;
+          }
+        }
+      } catch {
+        // Falha pontual de rede: tenta de novo no próximo ciclo.
+      }
+      if (attempts < 40) timer.current = setTimeout(tick, POLL_MS);
+    };
+    timer.current = setTimeout(tick, POLL_MS);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [trackedId, trackedStatus, trackedNotified, reloadAvailability]);
 
   const value = useMemo<Store>(
     () => ({
+      ready,
       user,
       login,
+      register,
       logout,
-      cap,
-      setCap,
-      booked,
-      remaining,
+      services,
+      servicesError,
+      reloadServices,
+      month,
+      setMonth,
+      availability,
+      availabilityError,
+      reloadAvailability,
       day,
       setDay,
-      sim,
-      mine,
       simulateRejection,
       setSimulateRejection,
+      tracked,
       reserve,
-      agenda,
-      advanceAgenda,
-      doneSvcs,
-      toggleSvc,
     }),
-    [user, login, logout, cap, setCap, booked, remaining, day, sim, mine, simulateRejection, reserve, agenda, advanceAgenda, doneSvcs, toggleSvc],
+    [
+      ready,
+      user,
+      login,
+      register,
+      logout,
+      services,
+      servicesError,
+      reloadServices,
+      month,
+      setMonth,
+      availability,
+      availabilityError,
+      reloadAvailability,
+      day,
+      simulateRejection,
+      tracked,
+      reserve,
+    ],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

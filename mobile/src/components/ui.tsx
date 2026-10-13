@@ -1,10 +1,13 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
+  type TextInputProps,
   type StyleProp,
   type TextProps,
   type TextStyle,
@@ -243,4 +246,115 @@ export function Divider() {
 
 export function Row({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, style]}>{children}</View>;
+}
+
+// Campo de texto com rótulo, no estilo do formulário de login do design.
+export function Field({ label, style, ...rest }: TextInputProps & { label: string }) {
+  const { c } = useTheme();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ gap: 6, flexGrow: 1, flexBasis: 200 }}>
+      <Txt weight="extrabold" size={14}>
+        {label}
+      </Txt>
+      <TextInput
+        placeholderTextColor={c.muted}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        {...rest}
+        style={[
+          {
+            minHeight: 48,
+            borderRadius: radius.md,
+            borderWidth: 1.5,
+            borderColor: focused ? c.accent : c.line,
+            backgroundColor: c.surface,
+            color: c.ink,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            fontFamily: fonts.semibold,
+            fontSize: 16,
+          },
+          style,
+        ]}
+      />
+    </View>
+  );
+}
+
+// Grupo de pílulas selecionáveis (escolha única ou múltipla).
+export function Chips<T extends string>({
+  label,
+  options,
+  selected,
+  onToggle,
+}: {
+  label?: string;
+  options: { value: T; label: string }[];
+  selected: T[];
+  onToggle: (value: T) => void;
+}) {
+  const { c } = useTheme();
+  return (
+    <View style={{ gap: 6 }}>
+      {label ? (
+        <Txt weight="extrabold" size={14}>
+          {label}
+        </Txt>
+      ) : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {options.map((o) => {
+          const on = selected.includes(o.value);
+          return (
+            <Pressable
+              key={o.value}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              onPress={() => onToggle(o.value)}
+              style={{
+                minHeight: 38,
+                paddingHorizontal: 14,
+                borderRadius: radius.pill,
+                borderWidth: 1.5,
+                borderColor: on ? c.accent : c.line,
+                backgroundColor: on ? c.soft : 'transparent',
+                justifyContent: 'center',
+              }}
+            >
+              <Txt weight="bold" size={14} style={{ color: on ? c.softInk : c.ink }}>
+                {o.label}
+              </Txt>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+// Aviso em caixa colorida: erro (vermelho), sucesso (verde) ou informação (neutro).
+export function Notice({ text, tone = 'red' }: { text: string; tone?: 'red' | 'green' | 'neutral' }) {
+  const { c } = useTheme();
+  if (!text) return null;
+  const [bg, fg] = tone === 'red' ? [c.redSoft, c.redInk] : tone === 'green' ? [c.greenSoft, c.greenInk] : [c.surface2, c.muted];
+  return (
+    <View style={{ backgroundColor: bg, borderRadius: radius.sm, padding: 14 }}>
+      <Txt weight="bold" size={14} style={{ color: fg }}>
+        {text}
+      </Txt>
+    </View>
+  );
+}
+
+export function Loading() {
+  const { c } = useTheme();
+  return <ActivityIndicator color={c.accent} style={{ paddingVertical: 16 }} />;
+}
+
+export function Empty({ text }: { text: string }) {
+  return (
+    <Txt size={15} color="muted" style={{ paddingVertical: 8 }}>
+      {text}
+    </Txt>
+  );
 }

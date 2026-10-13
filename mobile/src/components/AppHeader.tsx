@@ -1,10 +1,10 @@
 import { Pressable, View } from 'react-native';
 
-import { TODAY_LABEL } from '../data/mock';
 import { useStore } from '../store/AppStore';
 import { radius } from '../theme/colors';
 import { useLayout } from '../theme/layout';
 import { useTheme } from '../theme/ThemeProvider';
+import { longDate, todayIso } from '../utils/format';
 import { logoutAndLeave } from './RoleNav';
 import { ROLE } from './status';
 import { Button, Row, Title, Txt } from './ui';
@@ -42,7 +42,7 @@ export function AppHeader({ title, action }: { title: string; action?: Action })
   const heading = (
     <View style={{ flex: 1, gap: 2 }}>
       <Txt weight="bold" size={14} color="muted">
-        {TODAY_LABEL}
+        {longDate(todayIso())}
       </Txt>
       <Title size={wide ? 34 : 30}>{title}</Title>
     </View>
