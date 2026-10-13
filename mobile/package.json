@@ -6,7 +6,7 @@
     "@expo-google-fonts/fredoka": "^0.4.1",
     "@expo-google-fonts/jetbrains-mono": "^0.4.1",
     "@expo-google-fonts/nunito": "^0.4.2",
-    "expo": "~57.0.25",
+    "expo": "~58.0.7",
     "expo-constants": "~57.0.19",
     "expo-font": "~57.0.4",
     "expo-linking": "~57.0.11",
