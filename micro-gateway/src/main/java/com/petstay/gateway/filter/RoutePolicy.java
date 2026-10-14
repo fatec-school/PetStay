@@ -23,6 +23,7 @@ public final class RoutePolicy {
     private static final List<Rule> PUBLIC = List.of(
             new Rule(Set.of(HttpMethod.POST), "/auth/login", Set.of()),
             new Rule(Set.of(HttpMethod.POST), "/auth/register", Set.of()),
+            new Rule(Set.of(HttpMethod.POST), "/auth/logout", Set.of()),
             new Rule(Set.of(HttpMethod.GET), "/availability/**", Set.of()),
             new Rule(Set.of(HttpMethod.GET), "/services/**", Set.of()),
             new Rule(Set.of(), "/actuator/health/**", Set.of()));

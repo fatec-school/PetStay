@@ -99,6 +99,10 @@ O app conversa só com o Gateway (`http://<host>:8080`), que valida o JWT e repa
 chamadas ficam em `mobile/src/api/` (uma função por rota) e o estado compartilhado (sessão, catálogo, vagas e o
 acompanhamento da reserva) em `mobile/src/store/AppStore.tsx`.
 
+No navegador, o JWT fica num cookie `HttpOnly` e `SameSite=Strict` (`petstay_token`) gravado pelo Auth Service no
+login e apagado em `POST /auth/logout`: o JavaScript da página não tem acesso ao token. No celular o token vai em
+memória no header `Authorization`. Em produção, com HTTPS, suba o Auth Service com `COOKIE_SECURE=true`.
+
 ```bash
 docker compose up -d && scripts/services.sh up   # backend (veja acima)
 cd mobile

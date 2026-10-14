@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import {
   api,
   errorMessage,
-  setToken,
+  setSession,
   setUnauthorizedHandler,
   type ApiRole,
   type Booking,
@@ -60,34 +60,11 @@ type Store = {
 
 const StoreContext = createContext<Store | null>(null);
 
-const SESSION_KEY = 'petstay.session';
 const POLL_MS = 1500;
 
-// No navegador a sessão sobrevive ao recarregar a página; no celular ela fica só em memória.
-const storage = {
-  read(): SessionResponse | null {
-    if (Platform.OS !== 'web') return null;
-    try {
-      const raw = globalThis.localStorage?.getItem(SESSION_KEY);
-      return raw ? (JSON.parse(raw) as SessionResponse) : null;
-    } catch {
-      return null;
-    }
-  },
-  write(session: SessionResponse | null) {
-    if (Platform.OS !== 'web') return;
-    try {
-      if (session) globalThis.localStorage?.setItem(SESSION_KEY, JSON.stringify(session));
-      else globalThis.localStorage?.removeItem(SESSION_KEY);
-    } catch {
-      // Armazenamento indisponível (aba anônima, etc.): segue só com a sessão em memória.
-    }
-  },
-};
-
 export function AppStoreProvider({ children }: { children: ReactNode }) {
-  const [saved] = useState(storage.read);
-  const [ready, setReady] = useState(!saved);
+  // No navegador a sessão pode já existir no cookie: só fica pronto depois de perguntar ao Auth Service.
+  const [ready, setReady] = useState(Platform.OS !== 'web');
   const [user, setUser] = useState<User | null>(null);
 
   const [services, setServices] = useState<CatalogItem[]>([]);
@@ -103,33 +80,37 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const logout = useCallback(() => {
-    setToken(null);
-    storage.write(null);
+    // O cookie é HttpOnly, então só o servidor consegue apagá-lo.
+    if (Platform.OS === 'web') api.auth.logout().catch(() => undefined);
+    setSession(false);
     setUser(null);
     setTracked(null);
   }, []);
 
   const startSession = useCallback((session: SessionResponse) => {
-    setToken(session.token);
-    storage.write(session);
+    setSession(true, session.token);
     const u = toUser(session.user);
     setUser(u);
     return u;
   }, []);
 
-  // Restaura a sessão salva e confirma no Auth Service que o token ainda vale.
+  // No navegador, recarregar a página mantém o login: se o cookie ainda vale, /auth/me devolve o usuário.
   useEffect(() => {
     setUnauthorizedHandler(logout);
-    if (saved) {
-      setToken(saved.token);
+    if (Platform.OS === 'web') {
       api.auth
         .me()
-        .then((me) => startSession({ token: saved.token, user: me }))
-        .catch(logout)
+        .then(
+          (me) => {
+            setSession(true);
+            setUser(toUser(me));
+          },
+          () => undefined,
+        )
         .finally(() => setReady(true));
     }
     return () => setUnauthorizedHandler(null);
-  }, [saved, logout, startSession]);
+  }, [logout]);
 
   const authenticate = useCallback(
     async (call: () => Promise<SessionResponse>): Promise<AuthResult> => {

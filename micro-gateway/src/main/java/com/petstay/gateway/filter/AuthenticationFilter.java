@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
+import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,8 @@ import java.time.Instant;
 public class AuthenticationFilter implements GlobalFilter, Ordered {
 
     private static final String BEARER = "Bearer ";
+    // Mesmo nome do cookie criado pelo Auth Service (SessionCookie) no login do portal web.
+    private static final String SESSION_COOKIE = "petstay_token";
 
     private final SecretKey key;
 
@@ -49,7 +52,7 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange.mutate().request(request.build()).build());
         }
 
-        Claims claims = readToken(exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
+        Claims claims = readToken(extractToken(exchange.getRequest()));
         if (claims == null) {
             return error(exchange.getResponse(), HttpStatus.UNAUTHORIZED, "Token ausente ou inválido.");
         }
@@ -71,15 +74,25 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         return Ordered.HIGHEST_PRECEDENCE;
     }
 
-    private Claims readToken(String authorization) {
-        if (authorization == null || !authorization.startsWith(BEARER)) {
+    // O app nativo manda o token no header Authorization; o navegador manda o cookie HttpOnly.
+    private String extractToken(ServerHttpRequest request) {
+        String authorization = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+        if (authorization != null && authorization.startsWith(BEARER)) {
+            return authorization.substring(BEARER.length());
+        }
+        HttpCookie cookie = request.getCookies().getFirst(SESSION_COOKIE);
+        return cookie == null || cookie.getValue().isBlank() ? null : cookie.getValue();
+    }
+
+    private Claims readToken(String token) {
+        if (token == null) {
             return null;
         }
         try {
             Claims claims = Jwts.parser()
                     .verifyWith(key)
                     .build()
-                    .parseSignedClaims(authorization.substring(BEARER.length()))
+                    .parseSignedClaims(token)
                     .getPayload();
             if (claims.getSubject() == null || claims.get("role", String.class) == null) {
                 return null;

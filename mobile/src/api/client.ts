@@ -23,11 +23,17 @@ export class ApiError extends Error {
   }
 }
 
+// No navegador o JWT fica num cookie HttpOnly que o Auth Service grava no login: o JavaScript da página nunca
+// o vê e o navegador o envia sozinho. No celular não há esse cookie, então o token vai em memória no header.
+const USE_COOKIE = Platform.OS === 'web';
+
 let token: string | null = null;
+let signedIn = false;
 let onUnauthorized: (() => void) | null = null;
 
-export function setToken(value: string | null) {
-  token = value;
+export function setSession(active: boolean, bearer: string | null = null) {
+  signedIn = active;
+  token = active && !USE_COOKIE ? bearer : null;
 }
 
 // Chamado quando uma rota autenticada responde 401 (token expirado): a store encerra a sessão.
@@ -44,12 +50,17 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
 
   let res: Response;
   try {
-    res = await fetch(API_URL + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(API_URL + path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: USE_COOKIE ? 'include' : undefined,
+    });
   } catch {
     throw new ApiError(0, `Não foi possível falar com o servidor (${API_URL}). Verifique se o Gateway está no ar.`);
   }
 
-  if (res.status === 401 && token) onUnauthorized?.();
+  if (res.status === 401 && signedIn) onUnauthorized?.();
 
   const text = await res.text();
   const data = text ? safeJson(text) : null;
