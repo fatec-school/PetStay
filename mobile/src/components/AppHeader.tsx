@@ -71,7 +71,6 @@ export function AppHeader({ title, action }: { title: string; action?: Action })
   );
 }
 
-// No celular não há menu lateral, então o usuário e o "Sair" ficam no topo da tela.
 function MobileUserBar() {
   const { c } = useTheme();
   const { user, logout } = useStore();

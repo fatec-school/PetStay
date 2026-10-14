@@ -1,6 +1,3 @@
-// Contratos JSON dos microsserviços, como chegam pelo Gateway.
-// Datas (LocalDate) vêm como "AAAA-MM-DD"; instantes (Instant) como ISO-8601; valores (BigDecimal) como número.
-
 export type ApiRole = 'CLIENT' | 'EMPLOYEE' | 'ADMIN';
 
 export type UserResponse = { id: string; name: string; email: string; role: ApiRole; createdAt: string };

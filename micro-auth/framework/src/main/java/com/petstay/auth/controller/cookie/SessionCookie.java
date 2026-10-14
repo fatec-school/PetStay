@@ -6,8 +6,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 
-// Cookie HttpOnly com o JWT para o portal web: o JavaScript da página não consegue ler o token,
-// e o SameSite=Strict impede que outro site faça o navegador enviá-lo.
 @Component
 public class SessionCookie {
 

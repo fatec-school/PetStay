@@ -164,7 +164,6 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', disab
   );
 }
 
-// Placeholder listrado do design, usado no lugar de fotos.
 export function Stripes({
   style,
   band = 12,
@@ -248,7 +247,6 @@ export function Row({ children, style }: { children: ReactNode; style?: StylePro
   return <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, style]}>{children}</View>;
 }
 
-// Campo de texto com rótulo, no estilo do formulário de login do design.
 export function Field({ label, style, ...rest }: TextInputProps & { label: string }) {
   const { c } = useTheme();
   const [focused, setFocused] = useState(false);
@@ -282,7 +280,6 @@ export function Field({ label, style, ...rest }: TextInputProps & { label: strin
   );
 }
 
-// Grupo de pílulas selecionáveis (escolha única ou múltipla).
 export function Chips<T extends string>({
   label,
   options,
@@ -332,7 +329,6 @@ export function Chips<T extends string>({
   );
 }
 
-// Aviso em caixa colorida: erro (vermelho), sucesso (verde) ou informação (neutro).
 export function Notice({ text, tone = 'red' }: { text: string; tone?: 'red' | 'green' | 'neutral' }) {
   const { c } = useTheme();
   if (!text) return null;

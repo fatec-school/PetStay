@@ -9,13 +9,11 @@ import { Notice, Row, Title, Txt } from './ui';
 const WEEK_INITIALS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const GAP = 6;
 
-// Vagas por dia do mês (GET /availability), com navegação entre meses.
 export function VacancyCalendar() {
   const { c } = useTheme();
   const { month, setMonth, availability, availabilityError, day, setDay } = useStore();
   const [width, setWidth] = useState(0);
   const size = width ? (width - GAP * 6) / 7 : 0;
-  // Células grandes (computador) mostram o rótulo completo, como no design.
   const roomy = size >= 56;
   const today = todayIso();
   const now = currentMonth();

@@ -16,9 +16,6 @@ import {
 } from '../api';
 import { currentMonth, monthRange, todayIso, toIso, type Month } from '../utils/format';
 
-// Estado compartilhado do app: sessão (Auth Service), catálogo e vagas (Booking Service) e o
-// acompanhamento da reserva recém-criada pelo fluxo assíncrono Booking -> Payment -> Booking -> Notification.
-
 export type Role = 'client' | 'employee' | 'admin';
 
 export type User = { id: string; name: string; email: string; role: Role };
@@ -63,7 +60,6 @@ const StoreContext = createContext<Store | null>(null);
 const POLL_MS = 1500;
 
 export function AppStoreProvider({ children }: { children: ReactNode }) {
-  // No navegador a sessão pode já existir no cookie: só fica pronto depois de perguntar ao Auth Service.
   const [ready, setReady] = useState(Platform.OS !== 'web');
   const [user, setUser] = useState<User | null>(null);
 
@@ -80,7 +76,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const logout = useCallback(() => {
-    // O cookie é HttpOnly, então só o servidor consegue apagá-lo.
     if (Platform.OS === 'web') api.auth.logout().catch(() => undefined);
     setSession(false);
     setUser(null);
@@ -94,7 +89,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     return u;
   }, []);
 
-  // No navegador, recarregar a página mantém o login: se o cookie ainda vale, /auth/me devolve o usuário.
   useEffect(() => {
     setUnauthorizedHandler(logout);
     if (Platform.OS === 'web') {
@@ -168,7 +162,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     reloadAvailability();
   }, [reloadAvailability]);
 
-  // Ao trocar de mês, seleciona o primeiro dia que ainda pode ser reservado.
   const setMonth = useCallback((m: Month) => {
     setMonthState(m);
     const first = toIso(new Date(m.year, m.month, 1));
@@ -191,7 +184,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     [simulateRejection, reloadAvailability],
   );
 
-  // Enquanto a reserva estiver PENDING, consulta o Booking Service; depois espera o aviso do Notification Service.
   const trackedId = tracked?.booking.id;
   const trackedStatus = tracked?.booking.status;
   const trackedNotified = tracked?.notified;
@@ -216,7 +208,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           }
         }
       } catch {
-        // Falha pontual de rede: tenta de novo no próximo ciclo.
       }
       if (attempts < 40) timer.current = setTimeout(tick, POLL_MS);
     };

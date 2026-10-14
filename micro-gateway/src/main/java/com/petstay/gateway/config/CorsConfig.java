@@ -19,7 +19,6 @@ public class CorsConfig {
         config.setAllowedOriginPatterns(Arrays.stream(origins.split(",")).map(String::trim).toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-        // O portal web envia o cookie de sessão (fetch com credentials: 'include').
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
 

@@ -33,7 +33,6 @@ export function logoutAndLeave(logout: () => void) {
   router.replace('/login');
 }
 
-// Menu lateral do painel no computador; barra de pílulas embaixo no celular.
 export function RoleNav(props: BottomTabBarProps) {
   const { wide } = useLayout();
   return wide ? <Sidebar {...props} /> : <PillBar {...props} />;

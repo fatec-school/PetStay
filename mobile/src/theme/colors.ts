@@ -1,4 +1,3 @@
-// Tokens do design (PetStay.dc.html), convertidos de oklch para hex.
 export const light = {
   bg: '#fbf4eb',
   surface: '#fffdf9',

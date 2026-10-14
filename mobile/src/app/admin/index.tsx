@@ -89,7 +89,6 @@ export default function AdminOverview() {
   );
 }
 
-// Capacidade diária (GET/PUT /capacity): o stepper altera o rascunho e "Salvar" grava no Booking Service.
 function CapacityCard({ onSaved }: { onSaved: () => void }) {
   const { reloadAvailability } = useStore();
   const capacity = useResource(api.capacity.get);
@@ -98,7 +97,6 @@ function CapacityCard({ onSaved }: { onSaved: () => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const value = draft ?? saved;
-  // Voltar ao valor salvo descarta o rascunho (e esconde o "Salvar").
   const change = (next: number) => setDraft(next === saved ? null : Math.min(500, Math.max(1, next)));
 
   const save = async () => {
@@ -177,7 +175,6 @@ function OccupancyChart({ days, title }: { days: { date: string; capacity: numbe
   );
 }
 
-// Catálogo (GET /services + POST/PUT /services): o admin cadastra estadias e adicionais com preço.
 function ServicesCard() {
   const { services, servicesError, reloadServices } = useStore();
   const [editing, setEditing] = useState<CatalogItem | 'new' | null>(null);

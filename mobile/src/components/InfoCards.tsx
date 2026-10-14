@@ -8,10 +8,8 @@ import { money } from '../utils/format';
 import { CATEGORY } from './status';
 import { Card, Empty, Notice, Pill, Title, Txt } from './ui';
 
-// Grades da home: cada card cresce a partir de uma largura mínima, como o auto-fit do design.
 const grid = { flexDirection: 'row', flexWrap: 'wrap', gap: 16 } as const;
 
-// Catálogo ativo do Booking Service (GET /services): estadias primeiro, depois os adicionais.
 export function ServiceCards() {
   const { services, servicesError } = useStore();
   if (servicesError) return <Notice text={servicesError} />;

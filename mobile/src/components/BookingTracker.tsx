@@ -36,8 +36,6 @@ function Step({ state, label, sub }: { state: StepState; label: string; sub: str
   );
 }
 
-// Acompanhamento do fluxo assíncrono: Booking -> RabbitMQ -> Payment -> Booking -> Notification.
-// Os estados vêm do backend: a store consulta a reserva até sair de PENDING e depois espera a notificação.
 export function BookingTracker() {
   const { c } = useTheme();
   const { wide } = useLayout();

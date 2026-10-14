@@ -28,7 +28,6 @@ import java.time.Instant;
 public class AuthenticationFilter implements GlobalFilter, Ordered {
 
     private static final String BEARER = "Bearer ";
-    // Mesmo nome do cookie criado pelo Auth Service (SessionCookie) no login do portal web.
     private static final String SESSION_COOKIE = "petstay_token";
 
     private final SecretKey key;
@@ -74,7 +73,6 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         return Ordered.HIGHEST_PRECEDENCE;
     }
 
-    // O app nativo manda o token no header Authorization; o navegador manda o cookie HttpOnly.
     private String extractToken(ServerHttpRequest request) {
         String authorization = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
         if (authorization != null && authorization.startsWith(BEARER)) {

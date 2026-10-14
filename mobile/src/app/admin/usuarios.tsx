@@ -13,7 +13,6 @@ import { useTheme } from '../../theme/ThemeProvider';
 const ROLES: ApiRole[] = ['EMPLOYEE', 'ADMIN', 'CLIENT'];
 const ROLE_OPTIONS = ROLES.map((r) => ({ value: r, label: ROLE[toRole(r)].label }));
 
-// Usuários do Auth Service (GET/POST/PUT /users, restrito ao ADMIN).
 export default function AdminUsers() {
   const { wide } = useLayout();
   const { data, error, loading, reload } = useResource(api.users.list);
@@ -86,7 +85,6 @@ export default function AdminUsers() {
   );
 }
 
-// Cadastro (nome, e-mail, senha, perfil) ou edição (nome e perfil, como o PUT /users/{id} aceita).
 function UserForm({ user, onDone, onCancel }: { user: UserResponse | null; onDone: () => void; onCancel: () => void }) {
   const { c } = useTheme();
   const [name, setName] = useState(user?.name ?? '');

@@ -12,7 +12,6 @@ import { Button, Card, Chips, Notice, Progress, Row, Title, Txt } from './ui';
 
 const MAX_DAYS = 30;
 
-// Card do dia selecionado no calendário, com o formulário de reserva.
 export function DayPanel({ onReserve }: { onReserve?: () => void }) {
   const { c } = useTheme();
   const { day, availability } = useStore();
@@ -166,7 +165,6 @@ function BookingForm({ soldOut, onReserve }: { soldOut: boolean; onReserve?: () 
   );
 }
 
-// Controle de demonstração: envia simulateRejection=true para o Payment Service recusar o pagamento.
 export function RejectionToggle() {
   const { c } = useTheme();
   const { user, simulateRejection, setSimulateRejection } = useStore();

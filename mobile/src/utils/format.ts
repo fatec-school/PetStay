@@ -1,5 +1,3 @@
-// Datas trafegam como "AAAA-MM-DD" (LocalDate do backend). Tudo aqui usa o fuso local, sem passar por UTC.
-
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
 export const MONTHS = [
@@ -37,19 +35,16 @@ export const addDays = (iso: string, days: number) => {
 export const daysBetween = (start: string, end: string) =>
   Math.round((fromIso(end).getTime() - fromIso(start).getTime()) / 86_400_000) + 1;
 
-// "13/10"
 export const shortDate = (iso: string) => {
   const [, m, d] = iso.split('-');
   return `${d}/${m}`;
 };
 
-// "Terça, 13 de outubro"
 export const longDate = (iso: string) => {
   const d = fromIso(iso);
   return `${WEEKDAYS[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`;
 };
 
-// "13/10" ou "13 a 15/10"
 export const period = (start: string, end: string) => {
   if (start === end) return shortDate(start);
   const [, sm, sd] = start.split('-');
@@ -69,7 +64,7 @@ export const relativeTime = (instant: string) => {
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
 };
 
-export type Month = { year: number; month: number }; // month: 0-11
+export type Month = { year: number; month: number };
 
 export const currentMonth = (): Month => {
   const d = new Date();

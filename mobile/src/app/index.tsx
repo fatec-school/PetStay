@@ -25,7 +25,6 @@ const NAV: [Section, string][] = [
   ['fluxo', 'Como funciona'],
 ];
 
-// Home pública (site do design): apresentação, serviços, vagas e fluxo da reserva.
 export default function Home() {
   const { c } = useTheme();
   const { width, wide, gutter } = useLayout();
@@ -40,14 +39,12 @@ export default function Home() {
   const goTo = (s: Section) => scroll.current?.scrollTo({ y: Math.max(0, (offsets.current[s] ?? 0) - 8), animated: true });
   const track = (s: Section, e: LayoutChangeEvent) => {
     offsets.current[s] = e.nativeEvent.layout.y;
-    // Chegou aqui por "Nova reserva" (/?secao=vagas): rola até a seção assim que ela é medida.
     if (pending.current === s) {
       pending.current = undefined;
       setTimeout(() => goTo(s), 50);
     }
   };
 
-  // Container central de até 1200px, com as margens laterais do design.
   const box: StyleProp<ViewStyle> = { width: '100%', maxWidth: 1200, alignSelf: 'center', paddingHorizontal: gutter };
   const sectionPad = wide ? clamp(48, width * 0.06, 80) : 40;
   const column = (Math.min(width, 1200) - gutter * 2 - 48) / 3;
@@ -120,7 +117,6 @@ export default function Home() {
             sub="Reserve em poucos minutos pelo app ou pelo site. A gente avisa você em cada etapa."
             maxWidth={620}
           />
-          {/* No celular os passos ficam empilhados, então o acompanhamento vem antes deles para ficar visível. */}
           {wide ? null : <BookingTracker />}
           <HowStepCards />
           {wide ? <BookingTracker /> : null}
@@ -198,7 +194,6 @@ function Hero({ box, onVagas, onFluxo }: { box: StyleProp<ViewStyle>; onVagas: (
     >
       <View style={{ gap: 24, flex: wide ? 1 : undefined }}>
         <Pill label="Hotel e creche para cães e gatos" size={14} />
-        {/* Largura limitada para imitar o text-wrap: balance do design ("para / o seu pet ficar"). */}
         <Title size={h1} style={{ lineHeight: h1 * 1.04, letterSpacing: -h1 * 0.02, maxWidth: wide ? h1 * 6.9 : undefined }}>
           Um lugar quentinho para o seu pet ficar.
         </Title>

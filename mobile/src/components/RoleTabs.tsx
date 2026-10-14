@@ -5,7 +5,6 @@ import { useLayout } from '../theme/layout';
 import { RoleGate } from './RoleGate';
 import { RoleNav } from './RoleNav';
 
-// Área de uma role: rota protegida + navegação (menu lateral no computador, abas no celular).
 export function RoleTabs({ role, screens }: { role: Role; screens: [name: string, title: string][] }) {
   const { wide } = useLayout();
   return (

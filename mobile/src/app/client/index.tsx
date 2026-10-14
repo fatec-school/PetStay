@@ -23,7 +23,6 @@ export default function ClientHome() {
     <Screen>
       <AppHeader
         title={`Olá, ${user?.name.split(' ')[0] ?? ''}`}
-        // No design, "Nova reserva" leva ao calendário de vagas da home.
         action={{ label: 'Nova reserva', onPress: () => router.navigate({ pathname: '/', params: { secao: 'vagas' } }) }}
       />
 
@@ -40,7 +39,6 @@ type Resource<T> = ReturnType<typeof useResource<T>>;
 
 function PetsCard({ data, error, loading, reload }: Resource<PetResponse[]>) {
   const { c } = useTheme();
-  // null: formulário fechado; 'new': cadastro; um pet: edição.
   const [editing, setEditing] = useState<PetResponse | 'new' | null>(null);
   const [actionError, setActionError] = useState('');
 

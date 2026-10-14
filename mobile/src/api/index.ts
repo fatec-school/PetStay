@@ -17,7 +17,6 @@ import type {
 export { ApiError, API_URL, errorMessage, setSession, setUnauthorizedHandler } from './client';
 export type * from './types';
 
-// Uma função por rota do Gateway (micro-gateway/RoutesConfig e RoutePolicy).
 export const api = {
   auth: {
     login: (email: string, password: string) => request<SessionResponse>('POST', '/auth/login', { email, password }),

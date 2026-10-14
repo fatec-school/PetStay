@@ -1,8 +1,6 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-// Endereço do Gateway. Pode ser fixado com EXPO_PUBLIC_API_URL (ex.: http://192.168.0.10:8080).
-// Sem ele: no navegador usa o mesmo host da página; no celular, o IP da máquina que roda o Expo.
 function resolveBaseUrl() {
   const fromEnv = process.env.EXPO_PUBLIC_API_URL;
   if (fromEnv) return fromEnv.replace(/\/$/, '');
@@ -23,8 +21,6 @@ export class ApiError extends Error {
   }
 }
 
-// No navegador o JWT fica num cookie HttpOnly que o Auth Service grava no login: o JavaScript da página nunca
-// o vê e o navegador o envia sozinho. No celular não há esse cookie, então o token vai em memória no header.
 const USE_COOKIE = Platform.OS === 'web';
 
 let token: string | null = null;
@@ -36,7 +32,6 @@ export function setSession(active: boolean, bearer: string | null = null) {
   token = active && !USE_COOKIE ? bearer : null;
 }
 
-// Chamado quando uma rota autenticada responde 401 (token expirado): a store encerra a sessão.
 export function setUnauthorizedHandler(fn: (() => void) | null) {
   onUnauthorized = fn;
 }

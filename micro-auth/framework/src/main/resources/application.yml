@@ -18,7 +18,6 @@ petstay:
     secret: ${JWT_SECRET:troque-este-segredo-de-desenvolvimento-petstay-2026}
     expiration-hours: ${JWT_EXPIRATION_HOURS:8}
   cookie:
-    # Em produção (HTTPS) deve ser true para o navegador só enviar o cookie por conexão segura.
     secure: ${COOKIE_SECURE:false}
   admin:
     name: ${ADMIN_NAME:Administrador}

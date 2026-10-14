@@ -11,7 +11,6 @@ import { useLayout } from '../../theme/layout';
 import { useTheme } from '../../theme/ThemeProvider';
 import { addDays, longDate, period, todayIso } from '../../utils/format';
 
-// Agenda do dia (GET /schedule): reservas confirmadas que ocupam a data escolhida.
 export default function EmployeeAgenda() {
   const [date, setDate] = useState(todayIso);
   const { data, setData, error, loading } = useResource(() => api.schedule(date), date);
@@ -20,7 +19,6 @@ export default function EmployeeAgenda() {
   const inHouse = data?.filter((b) => b.stage === 'CHECKED_IN').length ?? 0;
   const summary = data ? `${inHouse} hospedados agora · ${data.length} na agenda` : '';
 
-  // Cada ação devolve a reserva atualizada, que substitui a antiga na lista.
   const run = async (call: () => Promise<Booking>) => {
     try {
       const updated = await call();
