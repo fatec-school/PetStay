@@ -1,0 +1,23 @@
+name: Deploy micro-booking
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'micro-booking/**'
+      - '.github/workflows/deploy-micro-booking.yml'
+      - '.github/workflows/publish-render-image.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/publish-render-image.yml
+    with:
+      service: micro-booking
+      image_name: petstay-micro-booking
+    secrets:
+      dockerhub_username: ${{ secrets.DOCKERHUB_USERNAME }}
+      dockerhub_token: ${{ secrets.DOCKERHUB_TOKEN }}
+      render_deploy_hook: ${{ secrets.RENDER_DEPLOY_HOOK_MICRO_BOOKING }}

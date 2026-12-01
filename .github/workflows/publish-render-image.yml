@@ -1,0 +1,64 @@
+name: Publish image and deploy to Render
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        description: Directory containing the service Dockerfile
+        required: true
+        type: string
+      image_name:
+        description: Docker Hub repository name
+        required: true
+        type: string
+    secrets:
+      dockerhub_username:
+        required: true
+      dockerhub_token:
+        required: true
+      render_deploy_hook:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish-and-deploy:
+    name: ${{ inputs.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.dockerhub_username }}
+          password: ${{ secrets.dockerhub_token }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./${{ inputs.service }}
+          file: ./${{ inputs.service }}/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ secrets.dockerhub_username }}/${{ inputs.image_name }}:latest
+            ${{ secrets.dockerhub_username }}/${{ inputs.image_name }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ inputs.service }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.service }}
+
+      - name: Deploy on Render
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.render_deploy_hook }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::error::The Render deploy hook secret is not configured."
+            exit 1
+          fi
+          curl --fail --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"

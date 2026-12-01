@@ -1,0 +1,23 @@
+name: Deploy micro-notification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'micro-notification/**'
+      - '.github/workflows/deploy-micro-notification.yml'
+      - '.github/workflows/publish-render-image.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/publish-render-image.yml
+    with:
+      service: micro-notification
+      image_name: petstay-micro-notification
+    secrets:
+      dockerhub_username: ${{ secrets.DOCKERHUB_USERNAME }}
+      dockerhub_token: ${{ secrets.DOCKERHUB_TOKEN }}
+      render_deploy_hook: ${{ secrets.RENDER_DEPLOY_HOOK_MICRO_NOTIFICATION }}
