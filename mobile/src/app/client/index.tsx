@@ -182,7 +182,7 @@ function BookingsCard({ data, error, loading, reload }: Resource<Booking[]>) {
       </Row>
       <Notice text={error || actionError} />
       {loading && !data ? <Loading /> : null}
-      {sorted && sorted.length === 0 ? <Empty text="Você ainda não fez reservas." /> : null}
+      {sorted && sorted.length === 0 ? <Empty text="Precisa reservar agora." /> : null}
       {sorted?.map((b) => {
         const st = STATUS[b.status];
         const extras = b.addons.map((a) => a.name).join(', ');
