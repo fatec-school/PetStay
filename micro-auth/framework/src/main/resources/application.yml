@@ -5,7 +5,8 @@ spring:
   application:
     name: micro-auth
   mongodb:
-    uri: ${MONGO_URI}
+    uri: ${MONGO_URI:mongodb://localhost:27017/petstay_auth?directConnection=true}
+    database: petstay_auth
   data:
     mongodb:
       auto-index-creation: true

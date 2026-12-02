@@ -5,7 +5,8 @@ spring:
   application:
     name: micro-notification
   mongodb:
-    uri: mongodb://${MONGO_HOST:localhost}:${MONGO_PORT:27017}/petstay_notification?directConnection=true
+    uri: ${MONGO_URI:mongodb://localhost:27017/petstay_notification?directConnection=true}
+    database: petstay_notification
   data:
     mongodb:
       auto-index-creation: true
